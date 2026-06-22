@@ -41,3 +41,11 @@ example
 # generated native folders
 /ios
 /android
+
+.vercel
+
+# dev script with local IP
+dev-start.ps1
+
+# IDE / AI configs
+.claude/
