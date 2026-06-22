@@ -49,3 +49,4 @@ dev-start.ps1
 
 # IDE / AI configs
 .claude/
+.vscode/
