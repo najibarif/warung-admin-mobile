@@ -14,7 +14,7 @@ export function ScannerModal({ visible, onClose, onScan }: ScannerModalProps) {
     const [permission, requestPermission] = useCameraPermissions();
     const [scanned, setScanned] = useState(false);
     const [facing, setFacing] = useState<'back' | 'front'>('back');
-    const scanTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const scanTimeoutRef = useRef<number | null>(null);
 
     useEffect(() => {
         return () => {

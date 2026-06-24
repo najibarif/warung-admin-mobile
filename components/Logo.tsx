@@ -4,16 +4,16 @@ import { Colors, Radius, Shadows } from '@/constants/theme';
 
 interface LogoProps {
   size?: 'sm' | 'lg';
+  iconColor?: string;
 }
 
-export function Logo({ size = 'sm' }: LogoProps) {
+export function Logo({ size = 'sm', iconColor = Colors.primary }: LogoProps) {
   const isLarge = size === 'lg';
   const iconSize = isLarge ? 44 : 24;
-  const containerSize = isLarge ? 80 : 44;
   return (
     <View style={[styles.outerRing, isLarge && styles.outerRingLarge, Shadows.md]}>
       <View style={[styles.innerCircle, isLarge && styles.innerCircleLarge]}>
-        <MaterialIcons name="store" size={iconSize} color={Colors.primary} />
+        <MaterialIcons name="store" size={iconSize} color={iconColor} />
       </View>
     </View>
   );

@@ -1,7 +1,8 @@
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
 import axios from 'axios';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Typography } from '@/constants/theme';
 import { useStore } from '../store/useStore';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -9,6 +10,13 @@ import { Logo } from '../components/Logo';
 
 export default function RootLayout() {
   const { user, isAuthReady, checkAuth } = useStore();
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+
+  useEffect(() => {
+    MaterialIcons.loadFont()
+      .then(() => setFontsLoaded(true))
+      .catch(() => setFontsLoaded(true));
+  }, []);
   const segments = useSegments();
   const router = useRouter();
   const navigationState = useRootNavigationState();
@@ -50,9 +58,8 @@ export default function RootLayout() {
     }
   }, [user, isAuthReady, segments, navigationState?.key]);
 
-  // Tampilkan loading splash selama checkAuth() berjalan
-  // Ini mencegah dashboard mount dan fetch data tanpa token
-  if (!isAuthReady) {
+  // Tampilkan loading splash selama checkAuth() berjalan atau font belum siap
+  if (!fontsLoaded || !isAuthReady) {
     return (
       <View style={styles.splash}>
         <Logo size="lg" />

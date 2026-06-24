@@ -6,14 +6,16 @@ import { useStore } from '@/store/useStore';
 import { Header } from '@/components/Header';
 import { AdminStatCard } from '@/components/AdminStatCard';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { Colors, Spacing, Typography } from '@/constants/theme';
+import { Colors, Spacing, Typography, BOTTOM_NAV_HEIGHT } from '@/constants/theme';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const user = useStore((state) => state.user);
   const token = useStore((state) => state.token);
+  const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const surfaceColor = useThemeColor({}, 'surface');
@@ -61,7 +63,7 @@ export default function DashboardScreen() {
     <View style={[styles.container, { backgroundColor }]}>
       <Header />
       <ScrollView 
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: BOTTOM_NAV_HEIGHT + 24 + insets.bottom }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} />
         }
@@ -142,9 +144,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  scroll: {
-    paddingBottom: 100, // For floating bottom nav
-  },
+  scroll: {},
   headerArea: {
     padding: Spacing.xl,
     paddingTop: Spacing.lg,
