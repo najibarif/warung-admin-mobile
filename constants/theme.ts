@@ -6,7 +6,6 @@
 export const Colors = {
   // Brand Colors (Green)
   primary: '#006c49',
-  primaryDark: '#00422b',
   primaryLight: '#10b981',
   secondary: '#3B82F6', // Blue for contrast or secondary actions
 
@@ -18,7 +17,6 @@ export const Colors = {
     textSecondary: '#3C4A42',
     textTertiary: '#6C7A71',
     border: '#EDEEF0',
-    borderLight: '#F3F4F6',
     inputBackground: '#F3F4F6',
     placeholder: '#6C7A71',
     tabBar: '#FFFFFF',
@@ -32,9 +30,7 @@ export const Colors = {
     surface: '#1F2937',
     text: '#F9FAFB',
     textSecondary: '#D1D5DB',
-    textTertiary: '#9CA3AF',
     border: '#4B5563',
-    borderLight: '#1F2937',
     inputBackground: '#374151',
     placeholder: '#6B7280',
     tabBar: '#1F2937',
@@ -59,7 +55,6 @@ export const Spacing = {
   lg: 20,
   xl: 24,
   xxl: 32,
-  huge: 48,
 };
 
 export const Radius = {
@@ -68,7 +63,6 @@ export const Radius = {
   md: 12,
   card: 16,
   lg: 16,
-  button: 8,
   pill: 999,
 };
 
@@ -79,49 +73,10 @@ export const Typography = {
   lg: 18,
   xl: 20,
   xxl: 24,
-  xxxl: 28,
 
-  regular: '400' as const,
   medium: '500' as const,
-  semibold: '600' as const,
   bold: '700' as const,
   extrabold: '800' as const,
 };
 
-export const Shadows = {
-  xs: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 1,
-    elevation: 1,
-  },
-  sm: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  md: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  lg: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  colored: (color: string) => ({
-    shadowColor: color,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 1,
-  }),
-};
+
