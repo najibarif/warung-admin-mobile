@@ -84,7 +84,7 @@ export default function LoginScreen() {
                                     style={[styles.input, { color: textColor }]}
                                     value={email}
                                     onChangeText={setEmail}
-                                    placeholder="admin@warung.com"
+                                    placeholder="admin@tokonabil.com"
                                     placeholderTextColor={placeholderColor}
                                     autoCapitalize="none"
                                     onFocus={() => setFocused('email')}

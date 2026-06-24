@@ -41,6 +41,7 @@ export function ProductSearchModal({ visible, onClose, onSelect }: ProductSearch
             });
             setProducts(response.data.data || response.data);
         } catch {
+            console.warn('Product search failed');
         } finally {
             setLoading(false);
         }

@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "Toko Nabil",
-    "slug": "warung-admin",
+    "slug": "toko-nabil-admin",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "tokonabil",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.warung.admin",
+      "bundleIdentifier": "com.tokonabil.admin",
       "icon": "./assets/expo.icon.png"
     },
     "android": {

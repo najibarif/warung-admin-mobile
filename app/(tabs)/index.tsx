@@ -26,6 +26,8 @@ export default function DashboardScreen() {
     total_products: 0,
     low_stock_products: 0,
     out_of_stock_products: 0,
+    almost_expired_products: 0,
+    expired_products: 0,
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,6 +102,20 @@ export default function DashboardScreen() {
                 icon="error"
                 color={Colors.danger}
                 onPress={() => router.push({ pathname: '/products', params: { filter: 'out_of_stock' } })}
+              />
+              <AdminStatCard
+                label="Hampir Expired"
+                value={stats.almost_expired_products.toString()}
+                icon="hourglass-empty"
+                color={Colors.warning}
+                onPress={() => router.push({ pathname: '/products', params: { filter: 'almost_expired' } })}
+              />
+              <AdminStatCard
+                label="Sudah Expired"
+                value={stats.expired_products.toString()}
+                icon="event-busy"
+                color={Colors.danger}
+                onPress={() => router.push({ pathname: '/products', params: { filter: 'expired' } })}
               />
             </View>
         )}

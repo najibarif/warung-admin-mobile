@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Modal, StyleSheet, View, Text, Pressable, Platform } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,6 +14,13 @@ export function ScannerModal({ visible, onClose, onScan }: ScannerModalProps) {
     const [permission, requestPermission] = useCameraPermissions();
     const [scanned, setScanned] = useState(false);
     const [facing, setFacing] = useState<'back' | 'front'>('back');
+    const scanTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (scanTimeoutRef.current) clearTimeout(scanTimeoutRef.current);
+        };
+    }, []);
 
     if (!visible) return null;
 
@@ -45,7 +52,7 @@ export function ScannerModal({ visible, onClose, onScan }: ScannerModalProps) {
         setScanned(true);
         onScan(data);
         // Reset scanned after 1.5 seconds so it can scan again if modal isn't closed
-        setTimeout(() => setScanned(false), 1500);
+        scanTimeoutRef.current = setTimeout(() => setScanned(false), 1500);
     };
 
     return (

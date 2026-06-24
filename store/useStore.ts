@@ -71,7 +71,7 @@ export const useStore = create<AuthState>((set: any, get: any) => ({
           timeout: 8000,
         });
       }
-    } catch (e) {}
+    } catch { /* logout error ignored */ }
     await AsyncStorage.removeItem('admin_token');
     delete axios.defaults.headers.common['Authorization'];
     set({ user: null, token: null });
