@@ -2,6 +2,7 @@ import { memo, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Alert, Image, ActivityIndicator } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import axios from 'axios';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL } from '@/constants/api';
 import { formatPrice, getProductImageUrl } from '@/constants/utils';
 import { Header } from '@/components/Header';
@@ -38,11 +39,11 @@ const CartItemRow = memo(function CartItemRow({ item, surfaceColor, borderColor,
       </View>
       <View style={[styles.qtyBox, { backgroundColor: backgroundColor }]}>
         <Pressable style={styles.qtyBtn} onPress={() => onUpdateQty(item.product.id, -1)}>
-          <MaterialIcons name="remove" size={20} color={Colors.primary} />
+          <MaterialIcons name="remove" size={20} color={Colors.primaryLight} />
         </Pressable>
         <Text style={[styles.qtyText, { color: textColor }]}>{item.quantity}</Text>
         <Pressable style={styles.qtyBtn} onPress={() => onUpdateQty(item.product.id, 1)}>
-          <MaterialIcons name="add" size={20} color={Colors.primary} />
+          <MaterialIcons name="add" size={20} color={Colors.primaryLight} />
         </Pressable>
       </View>
     </View>
@@ -51,6 +52,7 @@ const CartItemRow = memo(function CartItemRow({ item, surfaceColor, borderColor,
 
 export default function POSScreen() {
   const token = useStore((state) => state.token);
+  const insets = useSafeAreaInsets();
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isScannerVisible, setScannerVisible] = useState(false);
@@ -190,7 +192,7 @@ export default function POSScreen() {
         <FlatList
           data={cart}
           keyExtractor={(item) => item.product.id.toString()}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: cart.length > 0 ? (insets.bottom + 250) : (insets.bottom + 150) }]}
           removeClippedSubviews
           windowSize={5}
           maxToRenderPerBatch={10}
@@ -215,7 +217,7 @@ export default function POSScreen() {
         />
       </View>
 
-      <View style={[styles.footer, Shadows.lg, { backgroundColor: surfaceColor, borderColor }]}>
+      <View style={[styles.footer, Shadows.lg, { backgroundColor: surfaceColor, borderColor, bottom: (insets.bottom + 16) + 64 + 12 }]}>
         {cart.length > 0 && (
           <>
             <Pressable
@@ -388,7 +390,6 @@ const styles = StyleSheet.create({
   },
   footer: {
     position: 'absolute',
-    bottom: 95,
     left: Spacing.base,
     right: Spacing.base,
     borderRadius: Radius.lg,

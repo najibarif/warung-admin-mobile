@@ -88,6 +88,27 @@ export default function ProductDetailScreen() {
 
   const imageUri = getProductImageUrl(product);
 
+  const getExpirationStatus = () => {
+    if (!product?.expired_at) return null;
+    const expDate = new Date(product.expired_at);
+    expDate.setHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const diffTime = expDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays < 0) {
+      return { status: 'expired', label: `Kedaluwarsa (${Math.abs(diffDays)} hari lalu)`, color: Colors.danger, bg: Colors.dangerLight };
+    } else if (diffDays === 0) {
+      return { status: 'expiring_today', label: 'Kedaluwarsa Hari Ini', color: Colors.danger, bg: Colors.dangerLight };
+    } else if (diffDays <= 30) {
+      return { status: 'expiring_soon', label: `Hampir Kedaluwarsa (${diffDays} hari lagi)`, color: Colors.warning, bg: Colors.warningLight };
+    } else {
+      return { status: 'safe', label: product.expired_at, color: textSecondary, bg: borderColor };
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor }]}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -137,15 +158,22 @@ export default function ProductDetailScreen() {
 
             <View style={styles.priceRow}>
               <PriceBadge price={product.price} promoPrice={product.is_promo ? product.promo_price : null} size="lg" />
-              {product.is_best_seller && (
-                <View style={styles.bestSellerBadge}>
-                  <MaterialIcons name="star" size={12} color="#f59e0b" />
-                  <Text style={styles.bestSellerText}>Best Seller</Text>
-                </View>
-              )}
             </View>
 
             <View style={[styles.divider, { backgroundColor: borderColor }]} />
+
+            {/* Best Seller */}
+            {product.is_best_seller && (
+              <View style={styles.infoRow}>
+                <View style={styles.infoLeft}>
+                  <MaterialIcons name="star" size={18} color="#f59e0b" />
+                  <Text style={[styles.infoLabel, { color: textSecondary }]}>Rekomendasi</Text>
+                </View>
+                <View style={[styles.stockBadge, { backgroundColor: '#fef3c7' }]}>
+                  <Text style={[styles.stockText, { color: '#d97706' }]}>Best Seller</Text>
+                </View>
+              </View>
+            )}
 
             {/* Stok */}
             <View style={styles.infoRow}>
@@ -170,6 +198,26 @@ export default function ProductDetailScreen() {
                 <Text style={[styles.infoValue, { color: textColor }]}>{product.barcode}</Text>
               </View>
             )}
+
+            {/* Expiration Date */}
+            {product.expired_at && (() => {
+              const expStatus = getExpirationStatus();
+              if (!expStatus) return null;
+              const isWarning = expStatus.status === 'expired' || expStatus.status === 'expiring_today' || expStatus.status === 'expiring_soon';
+              return (
+                <View style={styles.infoRow}>
+                  <View style={styles.infoLeft}>
+                    <MaterialIcons name="event-busy" size={18} color={isWarning ? expStatus.color : textSecondary} />
+                    <Text style={[styles.infoLabel, { color: isWarning ? expStatus.color : textSecondary, fontWeight: isWarning ? 'bold' : 'normal' }]}>Expired</Text>
+                  </View>
+                  <View style={[styles.stockBadge, { backgroundColor: expStatus.bg }]}>
+                    <Text style={[styles.stockText, { color: expStatus.color }]}>
+                      {expStatus.label}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })()}
           </View>
 
           {/* Deskripsi */}
@@ -182,14 +230,6 @@ export default function ProductDetailScreen() {
 
           {/* Tombol Aksi */}
           <View style={styles.actionRow}>
-            <Pressable
-              style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.8 }]}
-              onPress={() => router.push(`/products/form?id=${id}` as any)}
-            >
-              <MaterialIcons name="edit" size={20} color="#FFF" />
-              <Text style={styles.editBtnText}>Edit Produk</Text>
-            </Pressable>
-
             <Pressable
               style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.8 }, deleting && { opacity: 0.5 }]}
               onPress={handleDelete}
@@ -204,9 +244,26 @@ export default function ProductDetailScreen() {
                 </>
               )}
             </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.8 }]}
+              onPress={() => router.push(`/products/form?id=${id}` as any)}
+            >
+              <MaterialIcons name="edit" size={20} color="#FFF" />
+              <Text style={styles.editBtnText}>Edit Produk</Text>
+            </Pressable>
           </View>
         </ScrollView>
       ) : null}
+
+      {deleting && (
+        <View style={styles.deleteOverlay}>
+          <View style={[styles.deleteBox, { backgroundColor: surfaceColor }]}>
+            <ActivityIndicator size="large" color={Colors.primary} />
+            <Text style={[styles.deleteText, { color: textColor }]}>Menghapus produk...</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -339,4 +396,27 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   deleteBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
+  deleteOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 9999,
+  },
+  deleteBox: {
+    padding: Spacing.xl,
+    borderRadius: Radius.card,
+    alignItems: 'center',
+    gap: Spacing.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  deleteText: {
+    fontSize: Typography.sm,
+    fontWeight: Typography.bold,
+    marginTop: 8,
+  },
 });

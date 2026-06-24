@@ -16,7 +16,7 @@ export function BottomNavigation({ state, descriptors, navigation }: BottomTabBa
         <View style={[
             styles.container,
             {
-                bottom: Platform.OS === 'ios' ? insets.bottom + 10 : 20,
+                bottom: insets.bottom + 16,
                 backgroundColor,
                 borderColor,
             },

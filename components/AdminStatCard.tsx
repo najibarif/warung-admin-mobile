@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Pressable } from 'react-native';
+import { StyleSheet, View, Text, Pressable, useWindowDimensions } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
@@ -20,18 +20,22 @@ export function AdminStatCard({
     color = Colors.primary,
     onPress,
 }: AdminStatCardProps) {
+    const { width } = useWindowDimensions();
     const surfaceColor = useThemeColor({}, 'surface');
     const textColor = useThemeColor({}, 'text');
     const borderColor = useThemeColor({}, 'border');
     const textSecondary = useThemeColor({}, 'textSecondary');
     const lightColor = color + '20';
+    
+    // Dynamic width for 2-column layout: (total_width - horizontal_paddings - gap) / 2
+    const cardWidth = (width - Spacing.base * 3) / 2;
 
     return (
         <Pressable
             onPress={onPress}
             style={({ pressed }) => [
                 styles.card,
-                { backgroundColor: surfaceColor, borderColor },
+                { backgroundColor: surfaceColor, borderColor, width: cardWidth },
                 Shadows.sm,
                 pressed && { transform: [{ scale: 0.97 }] },
             ]}
@@ -52,8 +56,6 @@ const styles = StyleSheet.create({
     card: {
         borderRadius: Radius.card,
         padding: Spacing.base,
-        flex: 1,
-        minWidth: 140,
         borderWidth: 1.5,
     },
     topRow: {

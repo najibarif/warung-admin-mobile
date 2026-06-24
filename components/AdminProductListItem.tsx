@@ -51,10 +51,42 @@ export const AdminProductListItem = memo(function AdminProductListItem({ product
 
                 <PriceBadge price={product.price} promoPrice={product.is_promo ? product.promo_price : null} size="sm" />
 
-                <View style={[styles.stockBadge, { backgroundColor: stockBg }]}>
-                    <Text style={[styles.stockText, { color: stockColor }]}>
-                        Stok: {product.stock}
-                    </Text>
+                <View style={styles.badgeRow}>
+                    {product.is_best_seller && (
+                        <View style={[styles.stockBadge, { backgroundColor: '#fef3c7', marginTop: 0 }]}>
+                            <Text style={[styles.stockText, { color: '#d97706' }]}>★ Best</Text>
+                        </View>
+                    )}
+                    <View style={[styles.stockBadge, { backgroundColor: stockBg, marginTop: 0 }]}>
+                        <Text style={[styles.stockText, { color: stockColor }]}>
+                            Stok: {product.stock}
+                        </Text>
+                    </View>
+                    {(() => {
+                        if (!product.expired_at) return null;
+                        const expDate = new Date(product.expired_at);
+                        expDate.setHours(0, 0, 0, 0);
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        
+                        const diffTime = expDate.getTime() - today.getTime();
+                        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                        
+                        if (diffDays < 0) {
+                            return (
+                                <View style={[styles.stockBadge, { backgroundColor: Colors.dangerLight, marginTop: 0 }]}>
+                                    <Text style={[styles.stockText, { color: Colors.danger }]}>Expired</Text>
+                                </View>
+                            );
+                        } else if (diffDays <= 30) {
+                            return (
+                                <View style={[styles.stockBadge, { backgroundColor: Colors.warningLight, marginTop: 0 }]}>
+                                    <Text style={[styles.stockText, { color: Colors.warning }]}>Hampir Exp</Text>
+                                </View>
+                            );
+                        }
+                        return null;
+                    })()}
                 </View>
             </View>
 
@@ -129,6 +161,12 @@ const styles = StyleSheet.create({
         fontSize: 10,
         fontWeight: Typography.medium,
         marginBottom: 4,
+    },
+    badgeRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.xs,
+        marginTop: 4,
     },
     stockBadge: {
         alignSelf: 'flex-start',

@@ -1,9 +1,10 @@
 /**
- * SkeletonCard — Animated shimmer loading card
+ * SkeletonCard — Animated shimmer loading list item skeletons
  */
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View, Animated } from 'react-native';
-import { Radius } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useThemeColor } from '@/hooks/use-theme-color';
 
 function SkeletonBox({ style }: { style?: object }) {
     const shimmer = useRef(new Animated.Value(0.4)).current;
@@ -38,26 +39,37 @@ function SkeletonBox({ style }: { style?: object }) {
     );
 }
 
-export function SkeletonCard() {
+export function SkeletonRow() {
+    const surfaceColor = useThemeColor({}, 'surface');
+    const borderColor = useThemeColor({}, 'border');
+
     return (
-        <View style={styles.card}>
-            <SkeletonBox style={styles.image} />
-            <View style={styles.content}>
-                <SkeletonBox style={styles.line1} />
-                <SkeletonBox style={styles.line2} />
-                <SkeletonBox style={styles.price} />
+        <View style={[styles.listRow, { backgroundColor: surfaceColor, borderColor }]}>
+            {/* Left Image Placeholder */}
+            <SkeletonBox style={styles.listImage} />
+
+            {/* Middle Info Placeholders */}
+            <View style={styles.listInfo}>
+                <SkeletonBox style={styles.listLineName} />
+                <SkeletonBox style={styles.listLineCat} />
+                <SkeletonBox style={styles.listLinePrice} />
+                <SkeletonBox style={styles.listLineStock} />
+            </View>
+
+            {/* Right Action Button Placeholders */}
+            <View style={[styles.listActions, { borderLeftColor: borderColor }]}>
+                <SkeletonBox style={styles.listBtn} />
+                <SkeletonBox style={styles.listBtn} />
             </View>
         </View>
     );
 }
 
-export function SkeletonGrid({ count = 4 }: { count?: number }) {
+export function SkeletonList({ count = 6 }: { count?: number }) {
     return (
-        <View style={styles.grid}>
+        <View style={styles.listContainer}>
             {Array.from({ length: count }).map((_, i) => (
-                <View key={i} style={styles.gridCell}>
-                    <SkeletonCard />
-                </View>
+                <SkeletonRow key={i} />
             ))}
         </View>
     );
@@ -68,49 +80,58 @@ const styles = StyleSheet.create({
         backgroundColor: '#E5E7EB',
         borderRadius: 6,
     },
-    card: {
-        backgroundColor: '#fff',
-        borderRadius: Radius.card,
-        overflow: 'hidden',
-        marginBottom: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        elevation: 2,
-    },
-    image: {
-        width: '100%',
-        height: 140,
-        borderRadius: 0,
-    },
-    content: {
-        padding: 12,
-        gap: 8,
-    },
-    line1: {
-        height: 14,
-        width: '65%',
-        borderRadius: 6,
-    },
-    line2: {
-        height: 12,
-        width: '40%',
-        borderRadius: 6,
-    },
-    price: {
-        height: 18,
-        width: '55%',
-        borderRadius: 6,
-        marginTop: 4,
-    },
-    grid: {
+    // List row styles
+    listRow: {
         flexDirection: 'row',
-        flexWrap: 'wrap',
-        padding: 8,
+        padding: Spacing.sm,
+        borderRadius: Radius.card,
+        borderWidth: 1,
+        marginBottom: Spacing.sm,
+        alignItems: 'center',
     },
-    gridCell: {
+    listImage: {
+        width: 76,
+        height: 76,
+        borderRadius: Radius.sm,
+    },
+    listInfo: {
+        flex: 1,
+        marginLeft: Spacing.md,
+        justifyContent: 'center',
+        gap: 6,
+    },
+    listLineName: {
+        height: 14,
+        width: '75%',
+    },
+    listLineCat: {
+        height: 10,
+        width: '35%',
+    },
+    listLinePrice: {
+        height: 14,
         width: '50%',
-        padding: 6,
+    },
+    listLineStock: {
+        height: 14,
+        width: '25%',
+    },
+    listActions: {
+        width: 50,
+        flexDirection: 'column',
+        justifyContent: 'space-around',
+        alignItems: 'center',
+        borderLeftWidth: 1,
+        alignSelf: 'stretch',
+        paddingVertical: Spacing.xs,
+        paddingLeft: Spacing.sm,
+    },
+    listBtn: {
+        width: 22,
+        height: 22,
+        borderRadius: 4,
+    },
+    listContainer: {
+        padding: Spacing.sm,
     },
 });

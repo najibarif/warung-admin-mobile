@@ -21,9 +21,9 @@ export function Header() {
                     <View style={styles.topRow}>
                         <View style={styles.logoArea}>
                             <Logo />
-                            <View>
-                                <Text style={[styles.title, { color: titleColor }]}>Toko Nabil</Text>
-                                <Text style={[styles.subtitle, { color: subTitleColor }]}>Kelola toko Anda dengan mudah</Text>
+                            <View style={{ flex: 1 }}>
+                                <Text style={[styles.title, { color: titleColor }]} numberOfLines={1} ellipsizeMode="tail">Toko Nabil</Text>
+                                <Text style={[styles.subtitle, { color: subTitleColor }]} numberOfLines={1} ellipsizeMode="tail">Kelola toko Anda dengan mudah</Text>
                             </View>
                         </View>
 
@@ -90,6 +90,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: Spacing.md,
+        flex: 1,
+        marginRight: Spacing.sm,
     },
     title: {
         fontSize: Typography.xl,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TextInput, Pressable, ScrollView, Alert, ActivityIndicator, Image, Linking } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Pressable, ScrollView, Alert, ActivityIndicator, Image, Linking, Switch, Modal } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -22,6 +22,7 @@ export default function ProductFormScreen() {
     const textColor = useThemeColor({}, 'text');
     const borderColor = useThemeColor({}, 'border');
     const textSecondary = useThemeColor({}, 'textSecondary');
+    const placeholderColor = useThemeColor({ light: '#94a3b8', dark: '#6b7280' }, 'placeholder');
 
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
@@ -34,9 +35,17 @@ export default function ProductFormScreen() {
         category_id: '',
         barcode: '',
         image: '',
+        description: '',
+        is_promo: false,
+        promo_price: '',
+        is_best_seller: false,
+        expired_at: '',
+        expiration_discount: '20',
     });
 
     const [isScannerVisible, setScannerVisible] = useState(false);
+    const [isDatePickerVisible, setDatePickerVisible] = useState(false);
+    const [currentPickerDate, setCurrentPickerDate] = useState(new Date());
 
     useEffect(() => {
         const fetchCategories = async () => {
@@ -67,6 +76,12 @@ export default function ProductFormScreen() {
                         category_id: prod.category?.id?.toString() || prod.category_id?.toString() || '',
                         barcode: prod.barcode || '',
                         image: prod.image || '',
+                        description: prod.description || '',
+                        is_promo: !!prod.is_promo,
+                        promo_price: prod.promo_price ? prod.promo_price.toString() : '',
+                        is_best_seller: !!prod.is_best_seller,
+                        expired_at: prod.expired_at || '',
+                        expiration_discount: prod.expiration_discount !== undefined && prod.expiration_discount !== null ? prod.expiration_discount.toString() : '20',
                     });
                 } catch (e) {
                     Alert.alert('Error', 'Gagal memuat data produk');
@@ -116,6 +131,17 @@ export default function ProductFormScreen() {
             return;
         }
 
+        if (form.is_promo && !form.promo_price) {
+            Alert.alert('Peringatan', 'Harap isi harga promo jika Promo diaktifkan');
+            return;
+        }
+
+        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+        if (form.expired_at && !dateRegex.test(form.expired_at)) {
+            Alert.alert('Format Tanggal Salah', 'Format Tanggal kedaluwarsa harus YYYY-MM-DD (contoh: 2026-07-31)');
+            return;
+        }
+
         setSaving(true);
         try {
             const formData = new FormData();
@@ -124,6 +150,12 @@ export default function ProductFormScreen() {
             formData.append('stock', form.stock);
             formData.append('category_id', form.category_id);
             if (form.barcode) formData.append('barcode', form.barcode);
+            formData.append('description', form.description || '');
+            formData.append('is_promo', form.is_promo ? '1' : '0');
+            formData.append('promo_price', form.is_promo ? form.promo_price : '');
+            formData.append('is_best_seller', form.is_best_seller ? '1' : '0');
+            formData.append('expired_at', form.expired_at || '');
+            formData.append('expiration_discount', form.expiration_discount || '20');
             
             if (isEdit) {
                 formData.append('_method', 'PUT');
@@ -195,7 +227,20 @@ export default function ProductFormScreen() {
                         value={form.name}
                         onChangeText={t => setForm({ ...form, name: t })}
                         placeholder="Misal: Indomie Goreng"
-                        placeholderTextColor={textSecondary}
+                        placeholderTextColor={placeholderColor}
+                    />
+                </View>
+
+                <View style={styles.field}>
+                    <Text style={[styles.label, { color: textColor }]}>Deskripsi (Opsional)</Text>
+                    <TextInput
+                        style={[styles.input, { backgroundColor: surfaceColor, borderColor, color: textColor, minHeight: 80, textAlignVertical: 'top' }]}
+                        value={form.description}
+                        onChangeText={t => setForm({ ...form, description: t })}
+                        placeholder="Penjelasan singkat mengenai produk..."
+                        placeholderTextColor={placeholderColor}
+                        multiline
+                        numberOfLines={3}
                     />
                 </View>
 
@@ -207,7 +252,7 @@ export default function ProductFormScreen() {
                             value={form.price}
                             onChangeText={t => setForm({ ...form, price: t })}
                             placeholder="3000"
-                            placeholderTextColor={textSecondary}
+                            placeholderTextColor={placeholderColor}
                             keyboardType="numeric"
                         />
                     </View>
@@ -218,7 +263,7 @@ export default function ProductFormScreen() {
                             value={form.stock}
                             onChangeText={t => setForm({ ...form, stock: t })}
                             placeholder="100"
-                            placeholderTextColor={textSecondary}
+                            placeholderTextColor={placeholderColor}
                             keyboardType="numeric"
                         />
                     </View>
@@ -227,25 +272,103 @@ export default function ProductFormScreen() {
                 <View style={styles.field}>
                     <Text style={[styles.label, { color: textColor }]}>Kategori *</Text>
                     <View style={styles.catGrid}>
-                        {categories.map((c) => (
-                            <Pressable
-                                key={c.id}
-                                onPress={() => setForm({ ...form, category_id: c.id.toString() })}
-                                style={[
-                                    styles.catChip,
-                                    { backgroundColor: surfaceColor, borderColor },
-                                    form.category_id === c.id.toString() && styles.catChipActive
-                                ]}
-                            >
-                                <Text style={[
-                                    styles.catChipText,
-                                    { color: textSecondary },
-                                    form.category_id === c.id.toString() && styles.catChipTextActive
-                                ]}>{c.name}</Text>
-                            </Pressable>
-                        ))}
+                        {categories.map((c) => {
+                            const isActive = form.category_id === c.id.toString();
+                            return (
+                                <Pressable
+                                    key={c.id}
+                                    onPress={() => setForm({ ...form, category_id: c.id.toString() })}
+                                    style={[
+                                        styles.catChip,
+                                        { backgroundColor: surfaceColor, borderColor },
+                                        isActive && { backgroundColor: Colors.primary, borderColor: Colors.primary, ...Shadows.colored(Colors.primary) }
+                                    ]}
+                                >
+                                    <Text style={[
+                                        styles.catChipText,
+                                        { color: isActive ? '#FFFFFF' : textSecondary }
+                                    ]}>{c.name}</Text>
+                                </Pressable>
+                            );
+                        })}
                     </View>
                 </View>
+
+                <View style={[styles.row, { alignItems: 'center', marginBottom: Spacing.lg }]}>
+                    <View style={[styles.switchField, { flex: 1 }]}>
+                        <View style={styles.switchRow}>
+                            <Text style={[styles.label, { color: textColor, marginBottom: 0 }]}>Best Seller</Text>
+                            <Switch
+                                value={form.is_best_seller}
+                                onValueChange={val => setForm({ ...form, is_best_seller: val })}
+                                trackColor={{ false: '#cbd5e1', true: Colors.primary + '80' }}
+                                thumbColor={form.is_best_seller ? Colors.primary : '#f4f3f4'}
+                            />
+                        </View>
+                        <Text style={styles.hint}>Lencana Best Seller</Text>
+                    </View>
+
+                    {/* Vertical Divider */}
+                    <View style={{ width: 1, height: 40, backgroundColor: borderColor, marginHorizontal: Spacing.md }} />
+
+                    <View style={[styles.switchField, { flex: 1 }]}>
+                        <View style={styles.switchRow}>
+                            <Text style={[styles.label, { color: textColor, marginBottom: 0 }]}>Promo</Text>
+                            <Switch
+                                value={form.is_promo}
+                                onValueChange={val => setForm({ ...form, is_promo: val })}
+                                trackColor={{ false: '#cbd5e1', true: Colors.primary + '80' }}
+                                thumbColor={form.is_promo ? Colors.primary : '#f4f3f4'}
+                            />
+                        </View>
+                        <Text style={styles.hint}>Gunakan harga promo</Text>
+                    </View>
+                </View>
+
+                {form.is_promo && (
+                    <View style={styles.field}>
+                        <Text style={[styles.label, { color: textColor }]}>Harga Promo (Rp) *</Text>
+                        <TextInput
+                            style={[styles.input, { backgroundColor: surfaceColor, borderColor, color: textColor }]}
+                            value={form.promo_price}
+                            onChangeText={t => setForm({ ...form, promo_price: t })}
+                            placeholder="Misal: 2500"
+                            placeholderTextColor={placeholderColor}
+                            keyboardType="numeric"
+                        />
+                    </View>
+                )}
+
+                <View style={[styles.field, { marginTop: Spacing.xl }]}>
+                    <Text style={[styles.label, { color: textColor }]}>Tanggal Kedaluwarsa (Opsional)</Text>
+                    <Pressable 
+                        onPress={() => setDatePickerVisible(true)}
+                        style={[styles.input, { backgroundColor: surfaceColor, borderColor, justifyContent: 'center', minHeight: 50 }]}
+                    >
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ color: form.expired_at ? textColor : placeholderColor, fontSize: 16 }}>
+                                {form.expired_at || 'Pilih Tanggal Kedaluwarsa'}
+                            </Text>
+                            <MaterialIcons name="event" size={22} color={Colors.primary} />
+                        </View>
+                    </Pressable>
+                    <Text style={styles.hint}>Klik untuk memilih tanggal kedaluwarsa.</Text>
+                </View>
+
+                {!!form.expired_at && (
+                    <View style={styles.field}>
+                        <Text style={[styles.label, { color: textColor }]}>Diskon Hampir Kedaluwarsa (%)</Text>
+                        <TextInput
+                            style={[styles.input, { backgroundColor: surfaceColor, borderColor, color: textColor }]}
+                            value={form.expiration_discount}
+                            onChangeText={t => setForm({ ...form, expiration_discount: t })}
+                            placeholder="20"
+                            placeholderTextColor={placeholderColor}
+                            keyboardType="numeric"
+                        />
+                        <Text style={styles.hint}>Persentase diskon yang diberikan otomatis dalam waktu 30 hari sebelum kedaluwarsa.</Text>
+                    </View>
+                )}
 
                 <View style={styles.field}>
                     <Text style={[styles.label, { color: textColor }]}>Barcode (Opsional)</Text>
@@ -255,7 +378,7 @@ export default function ProductFormScreen() {
                             value={form.barcode}
                             onChangeText={t => setForm({ ...form, barcode: t })}
                             placeholder="Scan atau ketik"
-                            placeholderTextColor={textSecondary}
+                            placeholderTextColor={placeholderColor}
                         />
                         <Pressable style={styles.scanBtn} onPress={() => setScannerVisible(true)}>
                             <MaterialIcons name="qr-code-scanner" size={24} color="#FFF" />
@@ -267,27 +390,29 @@ export default function ProductFormScreen() {
                 <View style={styles.field}>
                     <Text style={[styles.label, { color: textColor }]}>Gambar Produk (Opsional)</Text>
                     
-                    <View style={styles.barcodeRow}>
-                        <Pressable style={[styles.scanBtn, { flex: 1, backgroundColor: Colors.primary }]} onPress={pickImage}>
-                            <MaterialIcons name="photo-library" size={24} color="#FFF" />
-                            <Text style={styles.googleBtnText}>Galeri</Text>
+                    <View style={[styles.barcodeRow, { marginBottom: Spacing.sm }]}>
+                        <Pressable style={[styles.imageBtn, { backgroundColor: Colors.primary }]} onPress={pickImage}>
+                            <MaterialIcons name="photo-library" size={20} color="#FFF" />
+                            <Text style={styles.imageBtnText}>Galeri</Text>
                         </Pressable>
-                        <Pressable style={[styles.scanBtn, { flex: 1, backgroundColor: Colors.secondary }]} onPress={takePhoto}>
-                            <MaterialIcons name="camera-alt" size={24} color="#FFF" />
-                            <Text style={styles.googleBtnText}>Kamera</Text>
+                        <Pressable style={[styles.imageBtn, { backgroundColor: Colors.secondary }]} onPress={takePhoto}>
+                            <MaterialIcons name="camera-alt" size={20} color="#FFF" />
+                            <Text style={styles.imageBtnText}>Kamera</Text>
                         </Pressable>
                     </View>
 
                     <View style={styles.barcodeRow}>
                         <TextInput
-                            style={[styles.input, { flex: 1, marginBottom: 0, marginTop: Spacing.sm, backgroundColor: surfaceColor, borderColor, color: textColor }]}
+                            style={[styles.imageInput, { backgroundColor: surfaceColor, borderColor, color: textColor }]}
                             value={form.image}
                             onChangeText={t => setForm({ ...form, image: t })}
-                            placeholder="Atau paste tautan gambar produk di sini"
-                            placeholderTextColor={textSecondary}
+                            placeholder="Tempel tautan gambar..."
+                            placeholderTextColor={placeholderColor}
+                            multiline={false}
+                            numberOfLines={1}
                         />
                         <Pressable 
-                            style={[styles.googleBtn, { marginTop: Spacing.sm }]} 
+                            style={[styles.imageBtn, { backgroundColor: '#4285F4' }]} 
                             onPress={() => {
                                 if (!form.name) {
                                     Alert.alert('Peringatan', 'Isi Nama Produk terlebih dahulu untuk mencari gambar.');
@@ -297,8 +422,8 @@ export default function ProductFormScreen() {
                                 Linking.openURL(url);
                             }}
                         >
-                            <MaterialIcons name="search" size={20} color="#FFF" style={{ marginRight: 6 }} />
-                            <Text style={styles.googleBtnText}>Cari di Google</Text>
+                            <MaterialIcons name="search" size={20} color="#FFF" />
+                            <Text style={styles.imageBtnText}>Cari di Google</Text>
                         </Pressable>
                     </View>
                     
@@ -314,7 +439,7 @@ export default function ProductFormScreen() {
 
             </ScrollView>
 
-            <View style={styles.footer}>
+            <View style={[styles.footer, { backgroundColor: surfaceColor, borderTopColor: borderColor }]}>
                 <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
                     {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveBtnText}>Simpan Produk</Text>}
                 </Pressable>
@@ -328,9 +453,128 @@ export default function ProductFormScreen() {
                     setScannerVisible(false);
                 }}
             />
+
+            {/* Custom Calendar Date Picker Modal */}
+            <Modal
+                visible={isDatePickerVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setDatePickerVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.calendarContainer, { backgroundColor: surfaceColor, borderColor }]}>
+                        {/* Header */}
+                        <View style={styles.calendarHeader}>
+                            <Pressable 
+                                onPress={() => {
+                                    const d = new Date(currentPickerDate);
+                                    d.setMonth(d.getMonth() - 1);
+                                    setCurrentPickerDate(d);
+                                }}
+                                style={styles.calNavBtn}
+                            >
+                                <MaterialIcons name="chevron-left" size={24} color={textColor} />
+                            </Pressable>
+                            <Text style={[styles.calendarMonthText, { color: textColor }]}>
+                                {MONTH_NAMES[currentPickerDate.getMonth()]} {currentPickerDate.getFullYear()}
+                            </Text>
+                            <Pressable 
+                                onPress={() => {
+                                    const d = new Date(currentPickerDate);
+                                    d.setMonth(d.getMonth() + 1);
+                                    setCurrentPickerDate(d);
+                                }}
+                                style={styles.calNavBtn}
+                            >
+                                <MaterialIcons name="chevron-right" size={24} color={textColor} />
+                            </Pressable>
+                        </View>
+
+                        {/* Weekdays */}
+                        <View style={styles.weekdayRow}>
+                            {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((w, idx) => (
+                                <Text key={idx} style={[styles.weekdayText, { color: textSecondary }]}>{w}</Text>
+                            ))}
+                        </View>
+
+                        {/* Days Grid */}
+                        <View style={styles.daysGrid}>
+                            {(() => {
+                                const year = currentPickerDate.getFullYear();
+                                const month = currentPickerDate.getMonth();
+                                const firstDay = new Date(year, month, 1).getDay();
+                                const numDays = new Date(year, month + 1, 0).getDate();
+                                
+                                const days = [];
+                                for (let i = 0; i < firstDay; i++) {
+                                    days.push(null);
+                                }
+                                for (let d = 1; d <= numDays; d++) {
+                                    days.push(d);
+                                }
+                                
+                                return days.map((day, idx) => {
+                                    if (day === null) {
+                                        return <View key={idx} style={styles.dayCellEmpty} />;
+                                    }
+                                    
+                                    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                    const isSelected = form.expired_at === dateStr;
+                                    
+                                    return (
+                                        <Pressable
+                                            key={idx}
+                                            style={[
+                                                styles.dayCell,
+                                                isSelected && { backgroundColor: Colors.primary, borderRadius: Radius.sm }
+                                            ]}
+                                            onPress={() => {
+                                                const yearStr = currentPickerDate.getFullYear();
+                                                const monthStr = String(currentPickerDate.getMonth() + 1).padStart(2, '0');
+                                                const dayStr = String(day).padStart(2, '0');
+                                                setForm({ ...form, expired_at: `${yearStr}-${monthStr}-${dayStr}` });
+                                                setDatePickerVisible(false);
+                                            }}
+                                        >
+                                            <Text style={[
+                                                styles.dayText,
+                                                { color: isSelected ? '#FFF' : textColor }
+                                            ]}>{day}</Text>
+                                        </Pressable>
+                                    );
+                                });
+                            })()}
+                        </View>
+
+                        {/* Footer */}
+                        <View style={styles.calendarFooter}>
+                            <Pressable 
+                                style={[styles.calBtn, { backgroundColor: Colors.danger }]} 
+                                onPress={() => {
+                                    setForm({ ...form, expired_at: '' });
+                                    setDatePickerVisible(false);
+                                }}
+                            >
+                                <Text style={styles.calBtnText}>Hapus</Text>
+                            </Pressable>
+                            <Pressable 
+                                style={[styles.calBtn, { backgroundColor: textSecondary }]} 
+                                onPress={() => setDatePickerVisible(false)}
+                            >
+                                <Text style={styles.calBtnText}>Tutup</Text>
+                            </Pressable>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 }
+
+const MONTH_NAMES = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
@@ -347,6 +591,15 @@ const styles = StyleSheet.create({
     form: { padding: Spacing.lg },
     field: { marginBottom: Spacing.lg },
     row: { flexDirection: 'row' },
+    switchField: {
+        justifyContent: 'center',
+    },
+    switchRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 4,
+    },
     label: { fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
     input: {
         borderWidth: 1,
@@ -377,6 +630,28 @@ const styles = StyleSheet.create({
         color: '#FFF',
         fontWeight: 'bold',
     },
+    imageBtn: {
+        flexDirection: 'row',
+        height: 50,
+        borderRadius: Radius.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        flex: 1,
+    },
+    imageBtnText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+        fontSize: 14,
+    },
+    imageInput: {
+        height: 50,
+        borderWidth: 1,
+        borderRadius: Radius.md,
+        paddingHorizontal: 12,
+        fontSize: 14,
+        flex: 1,
+    },
     catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     catChip: {
         paddingHorizontal: 16,
@@ -384,16 +659,8 @@ const styles = StyleSheet.create({
         borderRadius: Radius.pill,
         borderWidth: 1,
     },
-    catChipActive: {
-        backgroundColor: Colors.primaryLight + '20',
-        borderColor: Colors.primary,
-    },
     catChipText: {
         fontSize: 14,
-        fontWeight: '500',
-    },
-    catChipTextActive: {
-        color: Colors.primary,
         fontWeight: 'bold',
     },
     previewImage: {
@@ -415,9 +682,7 @@ const styles = StyleSheet.create({
     },
     footer: {
         padding: Spacing.lg,
-        backgroundColor: '#FFF',
         borderTopWidth: 1,
-        borderTopColor: '#e2e8f0',
     },
     saveBtn: {
         backgroundColor: Colors.primary,
@@ -426,4 +691,82 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     saveBtnText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: Spacing.lg,
+    },
+    calendarContainer: {
+        width: '100%',
+        borderRadius: Radius.card,
+        borderWidth: 1,
+        padding: Spacing.base,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+        elevation: 5,
+    },
+    calendarHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: Spacing.md,
+    },
+    calNavBtn: {
+        padding: Spacing.xs,
+        borderRadius: Radius.sm,
+    },
+    calendarMonthText: {
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    weekdayRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+        marginBottom: Spacing.sm,
+    },
+    weekdayText: {
+        fontSize: 12,
+        fontWeight: 'bold',
+        width: '14%',
+        textAlign: 'center',
+    },
+    daysGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-start',
+    },
+    dayCell: {
+        width: '14.28%',
+        height: 40,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    dayCellEmpty: {
+        width: '14.28%',
+        height: 40,
+    },
+    dayText: {
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    calendarFooter: {
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+        gap: Spacing.sm,
+        marginTop: Spacing.md,
+    },
+    calBtn: {
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        borderRadius: Radius.md,
+    },
+    calBtnText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+        fontSize: 14,
+    },
 });

@@ -29,7 +29,13 @@ export function CategoryFilter({ categories, selectedId, onSelect }: CategoryFil
                 return (
                     <Pressable
                         key={cat.id}
-                        onPress={() => onSelect(cat.id)}
+                        onPress={() => {
+                            if (cat.id === selectedId) {
+                                onSelect(0);
+                            } else {
+                                onSelect(cat.id);
+                            }
+                        }}
                         style={({ pressed }) => [
                             styles.chip,
                             { backgroundColor: surfaceColor, borderColor },
